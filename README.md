@@ -121,7 +121,7 @@ client/
   src/components/   Chat panel, candidate drawer
 ```
 
-## Notes
+## Design decisions
 
-- Login is a demo user switcher. Real auth would plug into one middleware in `server/src/app.js`.
-- Tests use a scripted fake LLM, so the agent logic is tested without network access.
+- **Demo login:** a user switcher keeps the focus on permissions; real auth (JWT/sessions) would plug into one middleware in `server/src/app.js`.
+- **Mock LLM in tests:** the agent loop, citations and approvals are tested without network access or an API key.
