@@ -66,11 +66,19 @@ Switch users from the menu at the top right.
 
 ![Approve flow](docs/assistant-approve-flow.png)
 
-**The server enforces permissions,** even through the assistant:
+**The server enforces permissions,** even through the assistant.
 
-| Not the job owner | Skipping a stage | Read-only user |
-| --- | --- | --- |
-| ![](docs/refused-not-owner.png) | ![](docs/refused-stage-skip.png) | ![](docs/refused-read-only.png) |
+Karan doesn't own the Frontend Engineer job:
+
+![Not the job owner](docs/refused-not-owner.png)
+
+Riya tries to skip a stage (Applied → Offer):
+
+![Skipping a stage](docs/refused-stage-skip.png)
+
+Dev has read-only access:
+
+![Read-only user](docs/refused-read-only.png)
 
 **CSV import preview:** every fix, warning and skipped row is shown before saving.
 
