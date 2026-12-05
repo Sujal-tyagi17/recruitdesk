@@ -103,11 +103,31 @@ export function createAgent({ llm, recruiting, documents, actions }) {
     }
 
     // Grounding check: an answer must cite real sources, unless it is an
-    // honest "I don't know", a clarifying question, or a proposal card.
-    const { text, cited } = checkCitations(finalText, sources);
+    // honest "I don't know", a clarifying question, a proposal card, or an
+    // explanation of a tool error (e.g. "you are not allowed to change this").
+    let { text, cited } = checkCitations(finalText, sources);
+    const hadToolError = toolLog.some((t) => t.error);
+    const acceptable = () => cited.length > 0 || proposals.length > 0 || hadToolError || saysIdk(text) || isQuestion(text);
+
+    // The model looked things up but forgot to cite: give it one chance to fix that.
+    if (!acceptable() && sources.size > 0) {
+      messages.push({ role: 'assistant', content: finalText });
+      messages.push({
+        role: 'user',
+        content:
+          'Your answer has no valid source ids. Rewrite it so every fact cites an id from the tool results above ' +
+          'in square brackets. If the tool results do not answer the question, say "I don\'t know".',
+      });
+      try {
+        const retry = await llm.complete({ messages, tools: TOOL_DEFINITIONS });
+        ({ text, cited } = checkCitations(retry.content || '', sources));
+      } catch {
+        /* keep the first answer; it falls through to "I don't know" below */
+      }
+    }
+
     const grounded = cited.length > 0 || proposals.length > 0;
-    let answer = text;
-    if (!grounded && !saysIdk(text) && !isQuestion(text)) answer = IDK_ANSWER;
+    const answer = acceptable() ? text : IDK_ANSWER;
 
     return {
       answer,

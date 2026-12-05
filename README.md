@@ -99,7 +99,7 @@ It's a plain tool-calling loop (`agent/agent.js`), no framework:
 1. The model gets the conversation and six tools: `list_jobs`, `search_candidates`, `get_candidate`, `pipeline_summary`, `search_documents`, `propose_candidate_update`.
 2. Tools run with **the signed-in user's permissions** and return JSON where every item has a source id, e.g. `candidate:cand_1a2b3c4d`, `doc:doc_9f8e7d6c#0`, `pipeline:all`.
 3. The model must cite those ids in square brackets. After it answers, the **server checks every citation against the ids the tools actually returned** and removes any it made up.
-4. If no real citation is left (and no proposal was made), the server replaces the answer with *"I don't know…"*. Exceptions: the model saying "I don't know" itself, or asking a short clarifying question.
+4. If no real citation is left, the model gets **one** retry: "rewrite this citing the tool results, or say I don't know". If it still has none, the server replaces the answer with *"I don't know…"*. Exceptions: a proposal was made, a tool returned an error that the model is explaining (e.g. "you don't own this job"), the model said "I don't know" itself, or it asked a short clarifying question.
 5. The UI shows citations as numbered chips. Candidate chips open the record; document chips show the exact paragraph.
 
 **Document search** uses BM25 keyword ranking over paragraphs, written in about 80 lines (`retriever.js`). Why not embeddings? Policy documents are short, keyword search is enough for "notice period" or "offer", it needs no second API or vector database, and every score can be explained. Each paragraph keeps its heading so a citation reads "hiring_policy.md › 4. Offers". With many long documents I would switch to embeddings.
@@ -136,11 +136,11 @@ Login is deliberately fake: the user menu sends a demo token per person. Real au
 npm test
 ```
 
-35 tests, no network needed:
+37 tests, no network needed:
 
 - **CSV cleaning**: every rule above, plus the whole sample file (every row is either imported or skipped with a reason).
 - **API**: auth, the full create → read → update → delete flow, duplicate emails, permissions per role, stage rules, version conflicts, dry-run vs real import, audit log.
-- **Agent**: uses a scripted fake LLM so the loop is tested without Groq. It checks that "who can join soon?" cites both the policy and the candidates and leaves out hired/rejected people, that made-up citations are removed and turn the answer into "I don't know", that proposals change nothing until approved, that someone else can't approve, that double-approve, stale proposals and expired proposals are refused, and that the AI can't propose fields outside its list.
+- **Agent**: uses a scripted fake LLM so the loop is tested without Groq. It checks that "who can join soon?" cites both the policy and the candidates and leaves out hired/rejected people, that made-up citations are removed and turn the answer into "I don't know", that proposals change nothing until approved, that someone else can't approve, that double-approve, stale proposals and expired proposals are refused, that the AI can't propose fields outside its list or changes that change nothing, that a permission refusal reaches the user, and that a missing citation gets one retry.
 
 ## Trade-offs and what I'd do next
 

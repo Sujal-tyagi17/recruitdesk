@@ -27,7 +27,8 @@ export function createGroqLlm({ apiKey, model }) {
     name: `groq:${model}`,
     /** @returns {Promise<{content: string|null, tool_calls?: object[]}>} */
     async complete({ messages, tools }) {
-      const body = { model, messages, tools, tool_choice: 'auto', temperature: 0.1, max_tokens: 1024 };
+      const body = { model, messages, temperature: 0.1, max_tokens: 1024 };
+      if (tools?.length) Object.assign(body, { tools, tool_choice: 'auto' });
       try {
         return await call(body);
       } catch (err) {

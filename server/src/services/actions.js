@@ -10,10 +10,13 @@ export function createActionService(store, recruiting, { ttlMs = 15 * 60 * 1000 
     const candidate = await recruiting.getCandidate(candidateId);
     const job = await recruiting.getJob(candidate.jobId);
 
+    // Drop fields that would not change anything (e.g. moving to the stage they're already in).
     const patch = Object.fromEntries(
-      Object.entries(changes || {}).filter(([, v]) => v !== undefined),
+      Object.entries(changes || {}).filter(([k, v]) => v !== undefined && v !== candidate[k]),
     );
-    if (!Object.keys(patch).length) throw new HttpError(400, 'No changes were given');
+    if (!Object.keys(patch).length) {
+      throw new HttpError(400, `Nothing to change: ${candidate.name} already has these values (stage: ${candidate.stage})`);
+    }
 
     const check = checkCandidateUpdate(user, job, candidate, patch, AGENT_EDITABLE_FIELDS);
     if (!check.ok) throw new HttpError(403, check.reason);

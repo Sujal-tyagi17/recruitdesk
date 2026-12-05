@@ -111,6 +111,8 @@ test('safe action: the server refuses proposals the user is not allowed to make'
   const { karan, store } = await makeApp({ llm });
   const res = await ask(karan, 'Move Priya to offer');
   assert.match(toolResult.error, /does not own/);
+  // The refusal is shown to the user, not swallowed into "I don't know".
+  assert.match(res.body.answer, /Sorry, I can't: .*does not own/);
   assert.equal(res.body.proposals.length, 0);
   assert.equal(await store.count('actions'), 0);
 });
@@ -151,6 +153,38 @@ test('the agent cannot change fields outside its small allow-list', async () => 
     actions.propose({ id: 'u_asha', name: 'Asha', role: 'admin' }, { candidateId: priya.id, changes: { phone: '9999999999' } }),
     /cannot be changed: phone/,
   );
+});
+
+test('if the model forgets to cite, it gets one chance to fix it', async () => {
+  const llm = scriptedLlm([
+    toolCall('search_candidates', { nameOrEmail: 'priya' }),
+    { content: 'Priya Sharma is in screening.' }, // no citation
+    (m) => {
+      const id = JSON.parse(m.filter((x) => x.role === 'tool').at(-1).content).candidates[0].source;
+      return { content: `Priya Sharma is in screening [${id}].` };
+    },
+  ]);
+  const { riya } = await makeApp({ llm });
+  const res = await ask(riya, 'Where is Priya?');
+  assert.equal(res.body.grounded, true);
+  assert.match(res.body.answer, /^Priya Sharma is in screening \[candidate:/);
+});
+
+test('proposals that change nothing are refused', async () => {
+  let toolResult;
+  const llm = scriptedLlm([
+    toolCall('search_candidates', { nameOrEmail: 'priya' }),
+    (m) => toolCall('propose_candidate_update', { candidateId: lastToolResult(m).candidates[0].id, changes: { stage: 'screening' } }),
+    (m) => {
+      toolResult = lastToolResult(m);
+      return { content: 'She is already in screening.' };
+    },
+  ]);
+  const { riya, store } = await makeApp({ llm });
+  const res = await ask(riya, 'Move Priya to screening');
+  assert.match(toolResult.error, /already has these values/);
+  assert.equal(res.body.proposals.length, 0);
+  assert.equal(await store.count('actions'), 0);
 });
 
 test('checkCitations keeps real ids and drops fake ones', () => {
