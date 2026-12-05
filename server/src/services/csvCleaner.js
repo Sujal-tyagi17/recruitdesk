@@ -25,7 +25,7 @@ const squash = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').
 export function mapHeader(raw) {
   const h = squash(raw);
   for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
-    if (aliases.includes(h)) return field;
+    if (aliases.some((a) => squash(a) === h)) return field;
   }
   return null;
 }

@@ -73,10 +73,11 @@ export function createRecruitingService(store) {
 
   // ---------- candidates ----------
 
-  function buildCandidateQuery({ jobId, stage, q, maxNoticeDays, minExperienceYears, skill } = {}) {
+  function buildCandidateQuery({ jobId, stage, stages, q, maxNoticeDays, minExperienceYears, skill } = {}) {
     const query = {};
     if (jobId) query.jobId = jobId;
     if (stage) query.stage = stage;
+    else if (stages) query.stage = { $in: stages };
     if (maxNoticeDays !== undefined && maxNoticeDays !== null && maxNoticeDays !== '') {
       query.noticePeriodDays = { $lte: Number(maxNoticeDays) };
     }
@@ -236,7 +237,7 @@ export function createRecruitingService(store) {
     const docs = allowed.map(({ sourceRow, ...c }) => ({
       id: newId('cand'),
       ...c,
-      appliedOn: c.appliedOn || stamp.slice(0, 10),
+      appliedOn: c.appliedOn ?? null, // unreadable dates stay blank rather than pretending
       createdAt: stamp,
       updatedAt: stamp,
     }));
