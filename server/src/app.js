@@ -11,7 +11,9 @@ import { createActionService } from './services/actions.js';
 import { createAgent } from './agent/agent.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
-const SAMPLE_CSV = fileURLToPath(new URL('../data/messy_candidates.csv', import.meta.url));
+// Seeding uses messy_candidates.csv; this second messy file has new people
+// so the Import page has something fresh to clean.
+const SAMPLE_CSV = fileURLToPath(new URL('../data/messy_candidates_new.csv', import.meta.url));
 
 /**
  * Builds the Express app. Everything it depends on is passed in, so tests
@@ -33,6 +35,9 @@ export function createApp({ store, llm, actionTtlMs }) {
 
   // Demo only: lets the UI show a "switch user" menu.
   app.get('/api/users', (req, res) => res.json(USERS.map((u) => ({ ...publicUser(u), token: u.token }))));
+
+  // The messy sample spreadsheet, so reviewers can open it and compare.
+  app.get('/api/import/sample', (req, res) => res.download(SAMPLE_CSV, 'messy_candidates_new.csv'));
 
   // ---------- everything below needs a user ----------
 
@@ -71,7 +76,6 @@ export function createApp({ store, llm, actionTtlMs }) {
   });
 
   // CSV import: dryRun=true (default) only returns the cleaning report.
-  app.get('/api/import/sample', (req, res) => res.download(SAMPLE_CSV, 'messy_candidates.csv'));
   app.post('/api/import', upload.single('file'), async (req, res) => {
     let text;
     if (req.file) text = req.file.buffer.toString('utf8');
