@@ -35,7 +35,7 @@ On first start the server fills an empty database with demo data: 4 jobs, the hi
 | Setting | What it does |
 | --- | --- |
 | `GROQ_API_KEY` | Turns the assistant on. Without it, everything else still works and the chat says the AI is off. |
-| `GROQ_MODEL` | Defaults to `llama-3.3-70b-versatile`. |
+| `GROQ_MODEL` | Defaults to `openai/gpt-oss-120b`. |
 | `MONGODB_URI` | Use MongoDB (local or Atlas). If empty, data is kept in `server/data/db.json` so you can try the app with no database installed. |
 
 Other commands:
