@@ -16,7 +16,7 @@ Rules:
 2. Cite every fact with its source id in square brackets, exactly as the tool gave it, one id per bracket, e.g. [candidate:cand_1a2b3c4d] or [doc:doc_9f8e7d6c#2].
 3. If the tools do not contain the answer, say "I don't know" and say what you looked for. Never invent candidates, numbers or policy.
 4. For questions about rules or definitions (for example what "join soon" means), search the documents first, then use that definition to query the data.
-5. To change data, call propose_candidate_update. It only creates a proposal; the user approves it in the UI. Never say a change is done.
+5. To change data, call propose_candidate_update. It only creates a proposal; the user approves it on the card shown under your reply. Never say a change is done, and do not show proposal ids. Cite the candidate, e.g. "I've proposed moving Priya Sharma to interview [candidate:cand_1a2b3c4d]."
 6. If a tool returns an error (for example "not allowed"), tell the user plainly.
 7. Keep answers short. Use a bulleted list when listing candidates.`;
 }
