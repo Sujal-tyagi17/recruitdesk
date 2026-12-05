@@ -173,10 +173,16 @@ export function cleanCandidateCsv(csvText, jobs, existingKeys = new Set()) {
     relax_column_count: true,
     skip_empty_lines: true,
     trim: true,
+    info: true, // gives each record its line number in the file, for the report
   });
   if (rows.length === 0) throw new Error('The file is empty');
 
-  const [headerRow, ...dataRows] = rows;
+  const headerRow = rows[0].record;
+  // Drop rows that are only commas; keep the real line number of the rest.
+  const dataRows = rows
+    .slice(1)
+    .map(({ record, info }) => ({ cells: record, rowNo: info.lines }))
+    .filter(({ cells }) => cells.some((c) => c));
   const columns = headerRow.map(mapHeader);
   const unknownColumns = headerRow.filter((_, i) => !columns[i]);
   if (!columns.includes('email') || !columns.includes('name')) {
@@ -187,9 +193,7 @@ export function cleanCandidateCsv(csvText, jobs, existingKeys = new Set()) {
   const candidates = [];
   const seenInFile = new Map(); // key → first row number
 
-  dataRows.forEach((cells, idx) => {
-    const rowNo = idx + 2; // +1 for header, +1 for 1-based like Excel
-    if (cells.every((c) => !c)) return;
+  dataRows.forEach(({ cells, rowNo }) => {
 
     const raw = {};
     columns.forEach((field, i) => {
