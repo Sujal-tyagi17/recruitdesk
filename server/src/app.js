@@ -119,8 +119,11 @@ export function createApp({ store, llm, actionTtlMs }) {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     const status = err.status || (err.code === 'LIMIT_FILE_SIZE' ? 413 : 500);
-    if (status >= 500) console.error(err);
-    res.status(status).json({ error: status >= 500 ? 'Something went wrong on the server' : err.message });
+    // Our own HttpErrors have messages written for users; anything else
+    // (a bug, a database error) is logged and hidden behind a generic message.
+    const expose = err instanceof HttpError || status < 500;
+    if (!expose) console.error(err);
+    res.status(status).json({ error: expose ? err.message : 'Something went wrong on the server' });
   });
 
   return app;

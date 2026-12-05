@@ -21,6 +21,8 @@ const HEADER_ALIASES = {
 };
 
 const squash = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Like squash, but keeps decimal points so "1.5 yrs" stays 1.5.
+const squashNumber = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim();
 
 export function mapHeader(raw) {
   const h = squash(raw);
@@ -76,7 +78,7 @@ export function cleanStage(raw) {
 // A bare number of 1–3 is read as months ("2" → 60 days), anything bigger as
 // days ("45" → 45). That rule is a guess, so it is flagged in the report.
 export function cleanNotice(raw) {
-  const s = squash(raw);
+  const s = squashNumber(raw);
   if (!s || ['na', 'n a', 'unknown', 'tbd', '-'].includes(s)) return { value: null };
   if (/\b(immediate|immediately|immediate joiner|available now)\b/.test(s) || /^0( days?)?$/.test(s)) return { value: 0 };
 
@@ -95,7 +97,7 @@ export function cleanNotice(raw) {
 }
 
 export function cleanExperience(raw) {
-  const s = squash(raw);
+  const s = squashNumber(raw);
   if (!s) return null;
   if (/fresher|fresh|graduate|none/.test(s)) return 0;
   let years = 0;

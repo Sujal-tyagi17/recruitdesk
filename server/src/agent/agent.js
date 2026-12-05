@@ -38,7 +38,7 @@ export function checkCitations(text, knownSources) {
     valid.forEach((id) => cited.add(id));
     return valid.map((id) => `[${id}]`).join('');
   });
-  return { text: cleaned.replace(/[ \t]+([.,;:])/g, '$1').trim(), cited: [...cited] };
+  return { text: cleaned.replace(/[ \t]+([.,;:])/g, '$1').replace(/ {2,}/g, ' ').trim(), cited: [...cited] };
 }
 
 const saysIdk = (text) => /\bI (don't|do not) know\b/i.test(text);
